@@ -15,7 +15,7 @@ local function getGuiParent()
 	return LocalPlayer:WaitForChild("PlayerGui")
 end
 
-local function createStatusGui()
+local function createStatusLabel()
 	local parentGui = getGuiParent()
 	local old = parentGui:FindFirstChild("ZinerHubStatusGui")
 	if old then
@@ -29,60 +29,37 @@ local function createStatusGui()
 	gui.IgnoreGuiInset = true
 	gui.Parent = parentGui
 
-	local card = Instance.new("Frame")
-	card.Name = "Card"
-	card.AnchorPoint = Vector2.new(0.5, 0.5)
-	card.Position = UDim2.new(0.5, 0, 0.5, 0)
-	card.Size = UDim2.new(0, 320, 0, 96)
-	card.BackgroundColor3 = Color3.fromRGB(16, 18, 24)
-	card.BackgroundTransparency = 0.08
-	card.BorderSizePixel = 0
-	card.Parent = gui
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 14)
-	corner.Parent = card
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(88, 101, 242)
-	stroke.Thickness = 1.5
-	stroke.Transparency = 0.35
-	stroke.Parent = card
-
 	local label = Instance.new("TextLabel")
 	label.Name = "StatusLabel"
 	label.AnchorPoint = Vector2.new(0.5, 0.5)
 	label.Position = UDim2.new(0.5, 0, 0.5, 0)
-	label.Size = UDim2.new(1, -24, 1, -18)
+	label.Size = UDim2.new(0, 360, 0, 80)
 	label.BackgroundTransparency = 1
 	label.Font = Enum.Font.GothamBold
-	label.TextSize = 18
-	label.TextColor3 = Color3.fromRGB(240, 244, 255)
+	label.TextSize = 22
+	label.TextColor3 = Color3.fromRGB(255, 224, 102)
+	label.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+	label.TextStrokeTransparency = 0.25
 	label.TextWrapped = true
 	label.RichText = false
 	label.Text = "checking key"
-	label.Parent = card
+	label.Parent = gui
 
-	local function setStatus(text, color, strokeColor)
+	local function setStatus(text, color)
 		label.Text = text
 		if color then
 			label.TextColor3 = color
-		end
-		if strokeColor then
-			stroke.Color = strokeColor
 		end
 	end
 
 	local function closeGui(delaySec)
 		task.delay(delaySec or 0, function()
 			if gui and gui.Parent then
-				local t1 = TweenService:Create(card, TweenInfo.new(0.25), { BackgroundTransparency = 1 })
-				local t2 = TweenService:Create(label, TweenInfo.new(0.25), { TextTransparency = 1 })
-				local t3 = TweenService:Create(stroke, TweenInfo.new(0.25), { Transparency = 1 })
-				t1:Play()
-				t2:Play()
-				t3:Play()
-				t1.Completed:Wait()
+				local tText = TweenService:Create(label, TweenInfo.new(0.25), { TextTransparency = 1 })
+				local tStroke = TweenService:Create(label, TweenInfo.new(0.25), { TextStrokeTransparency = 1 })
+				tText:Play()
+				tStroke:Play()
+				tText.Completed:Wait()
 				gui:Destroy()
 			end
 		end)
@@ -118,16 +95,12 @@ local function getDeviceHwid()
 	return "FALLBACK-" .. tostring(LocalPlayer.UserId)
 end
 
-local statusUi = createStatusGui()
-statusUi.setStatus(
-	"checking key",
-	Color3.fromRGB(255, 224, 102),
-	Color3.fromRGB(255, 224, 102)
-)
+local statusUi = createStatusLabel()
+statusUi.setStatus("checking key", Color3.fromRGB(255, 224, 102))
 
 local reqFunc = getExecutorRequest()
 if not reqFunc then
-	statusUi.setStatus("Executor không hỗ trợ HTTP", Color3.fromRGB(255, 95, 95), Color3.fromRGB(255, 95, 95))
+	statusUi.setStatus("Executor không hỗ trợ HTTP", Color3.fromRGB(255, 95, 95))
 	task.wait(1.5)
 	LocalPlayer:Kick("Executor không hỗ trợ HTTP request.")
 	return
@@ -137,7 +110,7 @@ local rawKey = getgenv().Key or ""
 local keyClean = string.upper(string.gsub(tostring(rawKey), "^%s*(.-)%s*$", "%1"))
 
 if keyClean == "" then
-	statusUi.setStatus("Thiếu Key!", Color3.fromRGB(255, 95, 95), Color3.fromRGB(255, 95, 95))
+	statusUi.setStatus("Thiếu Key!", Color3.fromRGB(255, 95, 95))
 	task.wait(1.5)
 	LocalPlayer:Kick("Thiếu Key! Hãy nhập getgenv().Key và /redeem trên Discord trước.")
 	return
@@ -167,7 +140,7 @@ local okHttp, res = pcall(function()
 end)
 
 if not okHttp or not res or not res.Body then
-	statusUi.setStatus("Lỗi kết nối server", Color3.fromRGB(255, 95, 95), Color3.fromRGB(255, 95, 95))
+	statusUi.setStatus("Lỗi kết nối server", Color3.fromRGB(255, 95, 95))
 	task.wait(1.5)
 	LocalPlayer:Kick("Không thể kết nối tới server kiểm tra key.")
 	return
@@ -180,26 +153,16 @@ end)
 if not okDecode or type(data) ~= "table" or not data.ok then
 	local code = (type(data) == "table" and data.code) or "VERIFY_FAILED"
 	local msg = (type(data) == "table" and data.error) or "Key không hợp lệ."
-	statusUi.setStatus("Key lỗi: " .. tostring(code), Color3.fromRGB(255, 95, 95), Color3.fromRGB(255, 95, 95))
+	statusUi.setStatus("Key lỗi: " .. tostring(code), Color3.fromRGB(255, 95, 95))
 	task.wait(1.5)
 	LocalPlayer:Kick(string.format("[%s] %s", tostring(code), tostring(msg)))
 	return
 end
 
--- Bước 2: Key hợp lệ
-statusUi.setStatus(
-	"key is successful",
-	Color3.fromRGB(87, 242, 135),
-	Color3.fromRGB(87, 242, 135)
-)
+statusUi.setStatus("key is successful", Color3.fromRGB(87, 242, 135))
 task.wait(0.8)
 
--- Bước 3: Loaded / Welcome to Ziner hub
-statusUi.setStatus(
-	"Loaded\nWelcome to Ziner hub",
-	Color3.fromRGB(130, 177, 255),
-	Color3.fromRGB(88, 101, 242)
-)
+statusUi.setStatus("Loaded\nWelcome to Ziner hub", Color3.fromRGB(130, 177, 255))
 statusUi.closeGui(1.2)
 
 local mode = getgenv().Script_Mode or "Main_Script"
